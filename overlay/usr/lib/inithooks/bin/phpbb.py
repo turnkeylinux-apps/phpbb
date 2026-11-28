@@ -52,6 +52,25 @@ def main():
             "phpBB Password",
             "Enter new password for the phpBB 'admin' account.")
 
+    m = None
+    current_email = 'admin@example.com'
+    current_domain = DEFAULT_DOMAIN
+    if not email or not domain:
+        subprocess.run(['systemctl', 'start', 'mariadb'], check=True)
+        m = MySQL()
+        admins = m.execute(
+            'SELECT user_email FROM phpbb.phpbb_users WHERE username="admin"',
+            output=True,
+        )
+        sites = m.execute(
+            'SELECT config_value FROM phpbb.phpbb_config WHERE config_name="server_name"',
+            output=True,
+        )
+        if admins and admins[0]['user_email']:
+            current_email = admins[0]['user_email']
+        if sites and sites[0]['config_value']:
+            current_domain = sites[0]['config_value']
+
     if not email:
         if 'd' not in locals():
             d = Dialog('TurnKey Linux - First boot configuration')
@@ -59,7 +78,7 @@ def main():
         email = d.get_email(
             "phpBB Email",
             "Enter email address for the phpBB 'admin' account.",
-            "admin@example.com")
+            current_email)
 
     inithooks_cache.write('APP_EMAIL', email)
 
@@ -70,15 +89,16 @@ def main():
         domain = d.get_input(
             "phpBB Domain",
             "Enter the domain to serve phpBB.",
-            DEFAULT_DOMAIN)
+            current_domain)
 
     if domain == "DEFAULT":
         domain = DEFAULT_DOMAIN
 
     inithooks_cache.write('APP_DOMAIN', domain)
 
-    subprocess.run(['systemctl', 'start', 'mariadb'], check=True)
-    m = MySQL()
+    if m is None:
+        subprocess.run(['systemctl', 'start', 'mariadb'], check=True)
+        m = MySQL()
     cookie_domain = domain[4:] if domain.lower().startswith('www.') else domain
     for name, value in (
             ('server_name', domain),
@@ -99,6 +119,14 @@ def main():
     if not hashpass:
         raise RuntimeError('phpBB password hashing returned an empty value')
 
+    # Update untouched board defaults while preserving independently set values.
+    m.execute(
+        'UPDATE phpbb.phpbb_config SET config_value=%s '
+        'WHERE config_name IN ("board_email", "board_contact") '
+        'AND (config_value=%s OR config_value=(SELECT user_email FROM '
+        'phpbb.phpbb_users WHERE username="admin"))',
+        (email, 'admin@example.com'),
+    )
     m.execute('UPDATE phpbb.phpbb_users SET user_email=%s WHERE username=\"admin\";', (email,))
     m.execute('UPDATE phpbb.phpbb_users SET user_password=%s WHERE username=\"admin\";', (hashpass,))
 

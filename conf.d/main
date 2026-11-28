@@ -105,7 +105,7 @@ phpbb_config() {
 }
 
 phpbb_config 'board_disable' 0
-phpbb_config 'sitename' ''
+phpbb_config 'sitename' 'Community forum'
 phpbb_config 'site_desc' ''
 phpbb_config 'board_contact' 'admin@example.com'
 phpbb_config 'board_email' 'admin@example.com'

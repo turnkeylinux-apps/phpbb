@@ -1,3 +1,16 @@
+turnkey-phpbb-19.1 (1) turnkey; urgency=medium
+
+  * Give new boards a visible default name that administrators can change in
+    Board settings.
+
+  * Use the administrator email entered at setup for default board sender and
+    contact addresses, while retaining custom addresses on reconfiguration.
+
+  * Offer the current administrator email and forum address when reconfiguring
+    the board.
+
+ -- TurnKey Linux release engineering <release@turnkeylinux.org>  Sat, 28 Nov 2026 14:15:00 +0800
+
 turnkey-phpbb-19.0.3 (1) turnkey; urgency=medium
 
   * Highlights:
